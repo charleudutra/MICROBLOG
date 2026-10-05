@@ -1,36 +1,64 @@
-from flask import Flask, render_template, request
+from flask import Flask, render_template
+from flask import request   #para trabalhar com os métodos GET e POST
+from flask import flash     #para msgs popup
+from flask import redirect  #para redirecionar páginas
 
-app_charleu = Flask(__name__, template_folder='t_templates')
 
-@app_charleu.route('/ola')
-def raiz():
-    return render_template('homepage.html')
+# os templates coloca em outra pasta. 
+# Por padrão, fica na pasta templates e não precisa informar no template_folder,
+# mas se quiser armazenar em outra pasta indique nesse parâmetro.
+app_charleu = Flask(__name__, template_folder='t_templates') 
+# no caso de usar flash pede a configuração de uma chave secreta
+app_charleu.config['SECRET_KEY'] = "palavra-secreta-IFRO"
 
-@app_charleu.route('/ola/<id>') 
-def saudacao(id):
-    return render_template('homepage_nome.html', campoNome=id)
 
-@app_charleu.route('/')
-@app_charleu.route('/index')
+@app_charleu.route("/")       #se no navegador digitar / ou /index
+@app_charleu.route("/index")  
 def index():
-    return render_template('t_index.html') 
+    return render_template ("t_index.html") #optei por prefixar com t_ os nomes dos arquivos que usam template
 
-@app_charleu.route('/contato')
+@app_charleu.route("/contato")
 def contato():
-    return render_template('t_contato.html')  
+    return render_template("t_contato.html") 
 
-@app_charleu.route('/usuario')
-def dados_usuario():
-    dados_usu = {"nome": "charleu", "profissao": "Professor EBTT", "disciplina": "Desenvolvimento Web III"}
-    return render_template("usuario.html", dados=dados_usu)
+#rota /usuarios COM passagem de argumentos
+@app_charleu.route("/usuario/<nome_usuario>;<nome_profissao>")
+#rota /usuarios SEM passagem de argumentos --> definir valor padrão com defaults
+@app_charleu.route("/usuario", defaults={"nome_usuario":"usuário?","nome_profissao":""})  
 
-@app_charleu.route('/usuario/<p_nome>/<p_profissao>/<p_disciplina>')
-def dados_usuario2(p_nome, p_profissao, p_disciplina):
-    dados_usu = {"nome": p_nome, "profissao": p_profissao, "disciplina": p_disciplina}
-    return render_template("usuario.html", dados=dados_usu)
+def dados_usuario (nome_usuario, nome_profissao):
+    dados_usu = {"profissao": nome_profissao, "disciplina":"Desenvolvimento Web III"}
+    return render_template ("t_usuario.html", nome=nome_usuario, dados = dados_usu)  
 
-def saudacaoes(nome): 
-    return f"Boa noite, {nome}!. Tudo bem?"
+#new
+@app_charleu.route("/login")
+def login():
+    return render_template("t_login_flash_js_cadastro.html")
+    
+#new
+"""++++
+Para poder recuperar os argumentos passados nos parâmetros na URL precisa importar o pacote
+from flask import request
 
-if __name__ == '__main__':
-    app_charleu.run(port=7000)
+Também precisa colocar que essa página aceita requisições de tipo GET ou POST
+O GET é padrão, mas no caso do POST altere no html method="POST"
+"""
+@app_charleu.route("/autenticar", methods=['GET', 'POST']) 
+def autenticar():
+    #método POST - pega nos fields (campos) do formulário
+    usuario = request.form.get('nome_usuario')
+    senha = request.form.get('senha')
+    
+    if usuario == "admin" and senha == "ifro":
+        return f"usuario: {usuario} e senha: {senha}"
+    else:
+        #para não dar msg. na outra página, vamos manter na própria página com flash
+        #adicionar import flash
+        flash("Dados inválidos!")
+        flash("Login ou senha inválidos!")
+        return redirect ('/login') #adicionar import redirect
+
+
+if __name__ == "__main__": 
+     app_charleu.run(port = 8000) 
+     
