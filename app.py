@@ -11,11 +11,10 @@ app_charleu = Flask(__name__, template_folder='t_templates')
 # no caso de usar flash pede a configuração de uma chave secreta
 app_charleu.config['SECRET_KEY'] = "palavra-secreta-IFRO"
 
-
 @app_charleu.route("/")       #se no navegador digitar / ou /index
 @app_charleu.route("/index")  
 def index():
-    return render_template ("t_index.html") #optei por prefixar com t_ os nomes dos arquivos que usam template
+    return render_template ("t_index.html") 
 
 @app_charleu.route("/contato")
 def contato():
@@ -25,39 +24,74 @@ def contato():
 @app_charleu.route("/usuario/<nome_usuario>;<nome_profissao>")
 #rota /usuarios SEM passagem de argumentos --> definir valor padrão com defaults
 @app_charleu.route("/usuario", defaults={"nome_usuario":"usuário?","nome_profissao":""})  
-
 def dados_usuario (nome_usuario, nome_profissao):
     dados_usu = {"profissao": nome_profissao, "disciplina":"Desenvolvimento Web III"}
     return render_template ("t_usuario.html", nome=nome_usuario, dados = dados_usu)  
 
-#new
+
 @app_charleu.route("/login")
 def login():
-    return render_template("t_login_flash_js_cadastro.html")
-    
-#new
-"""++++
+    return render_template("t_login_flash_js_cadastro.html") 
+
+
+"""
 Para poder recuperar os argumentos passados nos parâmetros na URL precisa importar o pacote
 from flask import request
 
 Também precisa colocar que essa página aceita requisições de tipo GET ou POST
 O GET é padrão, mas no caso do POST altere no html method="POST"
+
+
 """
-@app_charleu.route("/autenticar", methods=['GET', 'POST']) 
+@app_charleu.route("/autenticar", methods=['GET','POST']) 
 def autenticar():
     #método POST - pega nos fields (campos) do formulário
     usuario = request.form.get('nome_usuario')
     senha = request.form.get('senha')
-    
-    if usuario == "admin" and senha == "ifro":
-        return f"usuario: {usuario} e senha: {senha}"
+    if verificar_login(usuario, senha):
+        msg = "Login e senha corretos. Acesso permitido."
+        return f"{msg} para {usuario} "
     else:
         #para não dar msg. na outra página, vamos manter na própria página com flash
         #adicionar import flash
         flash("Dados inválidos!")
-        flash("Login ou senha inválidos!")
+        flash("Login ou senha incorretos. Acesso negado.")
         return redirect ('/login') #adicionar import redirect
 
+# a rota /autenticar tem uma forte dependência do front-end (formulário HTML)
+# tanto na entrada de dados como no retorno
+# não é uma API. 
+
+"""  FUNÇÕES Auxiliares """
+# Base de dados de login e senha usando um dicionário com o par chave:valor -> usuario:senha
+tabelaUsuarios = {
+    "mariela": "SuperSenh@2000",
+    "alunoIFRO": "SuperSenh@2000",
+    "visitante": "SuperSenh@2000"
+}
+
+# Verificação de login e senha
+def verificar_login(login, senha):
+    if login in tabelaUsuarios and tabelaUsuarios[login] == senha:
+        return True
+    else:
+        return False
+
+@app_charleu.route("/novocadastro/<nome_usuario>" , methods=['POST'])
+@app_charleu.route("/novocadastro/", defaults={"nome_usuario":""} , methods=['POST'])
+def cadastroUsuario(nome_usuario):
+    nome_usuario = request.form.get('nome_usuario')
+    senha_usuario = request.form.get('senha')
+    flash(f"Usuário '{nome_usuario}' cadastrado com sucesso!")
+
+    # Se o nome não estiver vazio, cadastra no dicionário (exemplo)
+    if nome_usuario:
+        tabelaUsuarios[nome_usuario] = senha_usuario
+        flash(f"Usuário '{nome_usuario}' cadastrado com sucesso!")
+    else:
+        flash("Preencha o campo Usuário antes de clicar em Novo Cadastro!")
+
+    return render_template("t_login_flash_js_cadastro.html", nome_login = nome_usuario ) 
 
 if __name__ == "__main__": 
      app_charleu.run(port = 8000) 
