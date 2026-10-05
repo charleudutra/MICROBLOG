@@ -20,5 +20,11 @@ def rota2():
 def saudacaoes(nome):
     return f"Boa noite, {nome}!. Tudo bem?"
 
+@app_charleu.route('/saudacao/<nome>')
+def saudacao(nome):
+    return f'Olá, {nome}! Seja bem-vindo(a).'
+
+
 if __name__ == '__main__':
     app_charleu.run(port=7000)
+
